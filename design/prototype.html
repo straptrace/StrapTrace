@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StrapTrace redesign prototype</title>
+<style>
+:root{--page:#eef4f1;--pageInk:#15241f;--pageSoft:#52635c;--pageLine:#d3dfd9}
+*{box-sizing:border-box}
+body{margin:0;font-family:Roboto,"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--pageInk);line-height:1.45}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--pageLine);position:sticky;top:0;background:var(--page);z-index:5}
+.bar b{font-size:18px}.bar .grow{flex:1}
+.seg{display:inline-flex;border:1px solid #6f8287;border-radius:20px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
+.seg button[aria-pressed=true]{background:#03604f;color:#fff}
+main{padding:24px;max-width:1500px;margin:auto}
+.proto{display:flex;gap:40px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.side{width:320px;font-size:14px}.side h2{font-size:15px;margin:20px 0 8px}.side h2:first-child{margin-top:0}
+.side p{color:var(--pageSoft);margin:6px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.ctl button{border:1px solid #6f8287;background:none;color:inherit;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#d5ebe0;border-color:#03604f}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:36px 24px}
+.shot{display:flex;flex-direction:column;align-items:center;gap:10px}
+.shot>h3{margin:0;font-size:15px}.shot>p{margin:0;font-size:13px;color:var(--pageSoft);max-width:300px;text-align:center}
+.shot .wrap{width:312px;height:656px}.shot .phone{transform:scale(.8);transform-origin:0 0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #2a9aa3;outline-offset:2px}
+
+.phone{--scale:1;width:390px;height:820px;border-radius:44px;border:9px solid #0a0f10;overflow:hidden;position:relative;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-size:calc(16px*var(--scale));flex:none;box-shadow:0 18px 40px rgba(10,40,30,.16)}
+.light{--bg:#fbfdfc;--card:#ffffff;--ink:#15241f;--soft:#52635c;--primary:#03604f;--onPrimary:#fff;--tint:#e6f3ec;--tint2:#c7e2d4;--line:#dce6e1;--outline:#74867e;--high:#e9efec;--stop:#c62828;--trace:#0a5c4b;--gmin:#f0f5f3;--gmaj:#dde9e3;--gap:rgba(178,106,0,.18);--good:#1a7431;--goodBg:#e8f6e6;--caution:#7a5200;--cautionBg:#fff3dc;--problem:#b3261e;--problemBg:#fdecea;--body:#c7e2d4;--crease:#8fbda7;--strap:#2c3a36;--pod:#17211e;--podEdge:#4a5b55;--podLine:#8fe3c3}
+.dark{--bg:#0d1512;--card:#141f1b;--ink:#dfe8e4;--soft:#a5b7af;--primary:#6fd8b5;--onPrimary:#00382c;--tint:#16302a;--tint2:#29463b;--line:#2a3a34;--outline:#7f938a;--high:#22302b;--stop:#c62828;--trace:#7fe3c0;--gmin:#1a2622;--gmaj:#26352f;--gap:rgba(240,191,106,.22);--good:#84d995;--goodBg:#17321f;--caution:#f0bf6a;--cautionBg:#35290f;--problem:#ffb4ab;--problemBg:#3b1a17;--body:#29463b;--crease:#456b5b;--strap:#0a100e;--pod:#050908;--podEdge:#50655d;--podLine:#6fd8b5}
+.status{height:32px;padding:10px 26px 0;font-size:12px;font-weight:600;display:flex;justify-content:space-between;flex:none}
+.top{height:56px;display:flex;align-items:center;gap:4px;padding:0 20px 0 6px;flex:none;font-weight:600;font-size:1.25em}
+.top.home{padding-left:20px;gap:8px;font-size:1.4em;font-weight:700}.top.plain{padding-left:20px}
+.top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon{width:48px;height:48px;border:0;background:none;color:inherit;border-radius:24px;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+svg.i{width:24px;height:24px;flex:none;display:block}
+.body{flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:16px;scrollbar-width:none}
+.body>*{flex:none}.body::-webkit-scrollbar{display:none}
+.act{padding:10px 20px 14px;display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.big{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--primary);color:var(--onPrimary);font-family:inherit;font-size:1.02em;font-weight:600;line-height:1.2;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 16px}
+.big.danger{background:var(--stop);color:#fff}
+.big.soft{background:var(--tint);color:var(--primary)}.pad .txt{padding-left:0}
+.big:disabled{background:var(--high);color:var(--soft);cursor:default}
+.txt{border:0;background:none;color:var(--primary);font-family:inherit;font-size:.92em;font-weight:600;min-height:48px;padding:4px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.txt:disabled{opacity:.45}.txt svg{width:20px;height:20px}
+h1{font-size:1.6em;line-height:1.2;margin:0;font-weight:700}h2.t{font-size:1.3em;margin:0;font-weight:700;line-height:1.25}
+.s{font-size:1.02em;font-weight:700;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}.s .txt{min-height:32px;padding:0}
+.hint{font-size:.88em;color:var(--soft);margin:0}.p{margin:0}.mid{text-align:center}
+.good{color:var(--good)}.caution{color:var(--caution)}.problem{color:var(--problem)}.neutral{color:var(--soft)}
+canvas{display:block;width:100%;touch-action:pan-y}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pad{padding:14px 16px;display:grid;gap:8px}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.li{display:flex;width:100%;align-items:center;gap:14px;min-height:60px;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.li:first-child{border-top:0}.li>span{flex:1;min-width:0}.li b{display:block;font-weight:600}.li>svg:last-child{color:var(--soft)}
+.badge{width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--primary);display:grid;place-items:center;flex:none}.badge.problem{background:var(--problemBg);color:var(--problem)}
+.th{width:84px;height:48px;border-radius:10px;background:var(--tint);padding:7px 6px;flex:none}
+.dev{display:flex;align-items:center;gap:14px;background:var(--tint);border:0;border-radius:20px;padding:16px 14px;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%}
+.dev .pod{width:90px;flex:none}.dev>span{flex:1;min-width:0;display:grid;gap:4px}.dev.off .pod{opacity:.45}
+.inl{display:flex;align-items:center;gap:7px}.inl svg{width:20px;height:20px}
+.ban{display:grid;grid-template-columns:28px 1fr auto;gap:2px 12px;align-items:center;border-radius:16px;padding:14px 16px;background:var(--tint)}
+.ban svg.i{width:26px;height:26px}.ban b{font-weight:600;font-size:1.05em}.ban .d{grid-column:2/-1;font-size:.9em;color:var(--ink)}
+.ban.good{background:var(--goodBg)}.ban.caution{background:var(--cautionBg)}.ban.problem{background:var(--problemBg)}.ban.neutral{color:var(--primary)}
+.ban.hero svg.i:first-child{width:44px;height:44px}.ban.hero{grid-template-columns:44px 1fr;padding:18px}.ban.hero b{font-size:1.25em;font-weight:700;color:var(--ink)}
+.ban .prog{grid-column:1/-1;margin-top:10px;background:var(--tint2)}
+.facts{display:grid;grid-template-columns:1fr 1fr}.facts>div{display:flex;gap:12px;align-items:center;padding:4px 8px}.facts>div+div{border-left:1px solid var(--line);padding-left:18px}.facts svg{color:var(--primary);width:28px;height:28px}.facts b{display:block;font-size:1.08em}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
+.steps i{width:28px;height:28px;border-radius:14px;background:var(--tint);color:var(--primary);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}.steps i svg{width:17px;height:17px}
+.stepper{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;font-size:.8em;position:relative}
+.stepper div{display:grid;justify-items:center;gap:5px;color:var(--soft);position:relative}.stepper div+div:before{content:"";position:absolute;top:14px;right:calc(50% + 20px);width:calc(100% - 40px);height:2px;background:var(--line)}
+.stepper i{width:30px;height:30px;border-radius:15px;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}
+.stepper .on{color:var(--ink);font-weight:600}.stepper .on i{background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}.stepper .on+.on:before,.stepper .on:before{background:var(--primary)!important}.stepper svg{width:18px;height:18px}
+.ill{background:var(--tint);border-radius:20px;overflow:hidden;position:relative;height:178px;display:grid;place-items:center}.ill>svg{display:block}.ill canvas{position:absolute;inset:0;height:100%!important}.ill .pod{width:136px;position:relative}.ill.off .pod{opacity:.4}.ill .tor{height:178px}
+.seg4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.big2 .seg4,.big2 .seg3{grid-template-columns:1fr 1fr}
+.opt{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:48px;padding:4px 2px;font-family:inherit;font-size:.84em;font-weight:600;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}
+.prog{height:5px;border-radius:3px;background:var(--high);overflow:hidden}.prog i{display:block;height:100%;background:var(--primary)}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--problemBg);color:var(--problem);border-radius:14px;padding:5px 14px;font-weight:600;font-size:.88em}
+.pill i{width:9px;height:9px;border-radius:5px;background:currentColor;animation:bl 1.6s ease-in-out infinite}@keyframes bl{50%{opacity:.3}}
+.timer{font-size:3.5em;line-height:1.15;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.dr{display:flex;gap:16px;padding:7px 0;font-size:.9em}.dr span{flex:1;color:var(--soft)}.dr b{font-weight:600;text-align:right}.dr+.dr{border-top:1px solid var(--line)}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding:8px 0 12px;flex:none}
+.nav button{border:0;background:none;color:var(--soft);font-family:inherit;font-size:.76em;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.nav span{padding:4px 20px;border-radius:16px;display:block;line-height:0}.nav [aria-current=page]{color:var(--primary)}.nav [aria-current=page] span{background:var(--tint)}
+.ck{display:flex;gap:14px;align-items:center;min-height:60px;cursor:pointer;padding:10px 14px;border-top:1px solid var(--line)}.ck:first-child{border-top:0}.ck input{width:22px;height:22px;accent-color:var(--primary);margin:0;flex:none}.ck b{display:block;font-weight:600}.ck>span{flex:1}
+.ck input[role=switch]{appearance:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--outline);background:var(--high);position:relative}.ck input[role=switch]:after{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:8px;background:var(--outline)}.ck input[role=switch]:checked{background:var(--primary);border-color:var(--primary)}.ck input[role=switch]:checked:after{left:22px;top:2px;width:24px;height:24px;border-radius:12px;background:var(--onPrimary)}
+textarea{width:100%;font:inherit;font-size:.95em;color:inherit;background:var(--card);border:1px solid var(--outline);border-radius:12px;padding:12px;min-height:7em;resize:none;display:block}
+textarea.one{min-height:52px;height:52px}
+.pre{white-space:pre-wrap;font-size:.85em;color:var(--soft);margin:0}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:3;padding:28px}
+.dlg{background:var(--card);border-radius:24px;padding:24px;display:grid;gap:14px;width:100%}.dlg .r{display:flex;justify-content:flex-end;flex-wrap:wrap}
+.scrim.b{place-items:end stretch;padding:0}.sheet{background:var(--card);border-radius:24px 24px 0 0;padding:20px 24px 28px;display:grid;gap:14px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.apps button{border:0;background:none;color:inherit;font:inherit;font-size:.76em;cursor:pointer;display:grid;justify-items:center;gap:6px;padding:6px 0}
+.apps i{width:48px;height:48px;border-radius:24px;background:var(--high);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:18px}
+.snack{position:absolute;left:20px;right:20px;bottom:96px;background:var(--ink);color:var(--bg);border-radius:12px;padding:14px 16px;font-size:.88em;z-index:4}
+.paper canvas{height:auto!important;aspect-ratio:1600/790}.paper{background:#fff}.safe{font-size:.84em;margin:0 0 8px;width:100%;color:var(--soft)}.safe b{color:var(--ink)}
+.in{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){.in,.pill i{animation:none}}
+.ds{display:grid;gap:36px}.ds h2{margin:0 0 12px;font-size:20px}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px}
+.panel{background:var(--bg);color:var(--ink);border-radius:20px;padding:24px;display:grid;gap:16px;align-content:start}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;font-size:12px}.sw i{display:block;height:52px;border-radius:12px;border:1px solid var(--line);margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>StrapTrace redesign</b>
+  <span class="seg" id="view"></span>
+  <span class="grow"></span>
+  <span class="seg" id="theme"></span>
+  <span class="seg" id="size"></span>
+</div>
+<main id="main"></main>
+<script>
+"use strict";
+const ART={"icons": {"home": "<path d=\"M4,11 L12,4 L20,11 V19 a1,1 0 0 1 -1,1 H15 V14 H9 V20 H5 a1,1 0 0 1 -1,-1 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "history": "<path d=\"M3.5,12 a8.5,8.5 0 1 0 17.0,0 a8.5,8.5 0 1 0 -17.0,0 Z M12,7.5 V12 L15,14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "settings": "<path d=\"M10.16,5.35 L10.44,2.93 L13.56,2.93 L13.84,5.35 L15.40,6.00 L17.31,4.49 L19.51,6.69 L18.00,8.60 L18.65,10.16 L21.07,10.44 L21.07,13.56 L18.65,13.84 L18.00,15.40 L19.51,17.31 L17.31,19.51 L15.40,18.00 L13.84,18.65 L13.56,21.07 L10.44,21.07 L10.16,18.65 L8.60,18.00 L6.69,19.51 L4.49,17.31 L6.00,15.40 L5.35,13.84 L2.93,13.56 L2.93,10.44 L5.35,10.16 L6.00,8.60 L4.49,6.69 L6.69,4.49 L8.60,6.00 Z M9.2,12 a2.8,2.8 0 1 0 5.6,0 a2.8,2.8 0 1 0 -5.6,0 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "back": "<path d=\"M19,12 H5 M11,6 L5,12 L11,18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "next": "<path d=\"M9.5,6 L15.5,12 L9.5,18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "check": "<path d=\"M5,12.5 L10,17.5 L19,7.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "check_circle": "<path d=\"M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM10,17l-5,-5 1.41,-1.41L10,14.17l7.59,-7.59L19,8l-9,9z\" fill=\"currentColor\"/>", "warning": "<path d=\"M12,4 L21,19.5 H3 Z M12,10 V14 M12,16.8 V16.9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "info": "<path d=\"M3.5,12 a8.5,8.5 0 1 0 17.0,0 a8.5,8.5 0 1 0 -17.0,0 Z M12,11.2 V16 M12,8 V8.1\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "help": "<path d=\"M3.5,12 a8.5,8.5 0 1 0 17.0,0 a8.5,8.5 0 1 0 -17.0,0 Z M9.6,9.7 a2.5,2.5 0 1 1 3.6,2.2 C12.3,12.4 12,12.9 12,13.7 M12,16.3 V16.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "share": "<path d=\"M15.0,5.8 a2.5,2.5 0 1 0 5.0,0 a2.5,2.5 0 1 0 -5.0,0 ZM4.0,12 a2.5,2.5 0 1 0 5.0,0 a2.5,2.5 0 1 0 -5.0,0 ZM15.0,18.2 a2.5,2.5 0 1 0 5.0,0 a2.5,2.5 0 1 0 -5.0,0 Z M8.7,10.8 L15.3,7 M8.7,13.2 L15.3,17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "play": "<path d=\"M8,5.5 V18.5 L18.5,12 Z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>", "pause": "<path d=\"M9,6 V18 M15,6 V18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "stop": "<path d=\"M8.0,6.5 H16.0 a1.5,1.5 0 0 1 1.5,1.5 V16.0 a1.5,1.5 0 0 1 -1.5,1.5 H8.0 a1.5,1.5 0 0 1 -1.5,-1.5 V8.0 a1.5,1.5 0 0 1 1.5,-1.5 Z\" fill=\"currentColor\"/>", "signal": "<path d=\"M5,13 H6.6 a1,1 0 0 1 1,1 V19 a1,1 0 0 1 -1,1 H5 a1,1 0 0 1 -1,-1 V14 a1,1 0 0 1 1,-1 ZM11.2,9 H12.799999999999999 a1,1 0 0 1 1,1 V19 a1,1 0 0 1 -1,1 H11.2 a1,1 0 0 1 -1,-1 V10 a1,1 0 0 1 1,-1 ZM17.4,4 H19.0 a1,1 0 0 1 1,1 V19 a1,1 0 0 1 -1,1 H17.4 a1,1 0 0 1 -1,-1 V5 a1,1 0 0 1 1,-1 Z\" fill=\"currentColor\"/>", "layers": "<path d=\"M12,3.5 L21,8.3 L12,13.1 L3,8.3 Z M3,12.3 L12,17.1 L21,12.3 M3,16.2 L12,21 L21,16.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "timer": "<path d=\"M4.5,13.5 a7.5,7.5 0 1 0 15.0,0 a7.5,7.5 0 1 0 -15.0,0 Z M12,13.5 V9.5 M9.5,2.8 H14.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "lock": "<path d=\"M7,10.5 H17 a2,2 0 0 1 2,2 V18.5 a2,2 0 0 1 -2,2 H7 a2,2 0 0 1 -2,-2 V12.5 a2,2 0 0 1 2,-2 Z M8,10.5 V8 a4,4 0 0 1 8,0 V10.5 M12,14.5 V16.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "note": "<path d=\"M4,20 L5,15.8 L15.6,5.2 a2.1,2.1 0 0 1 3.2,3.2 L8.2,19 Z M13.6,7.2 L16.8,10.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "file": "<path d=\"M6,3.5 H13.5 L18.5,8.5 V20.5 H6 Z M13.5,3.5 V8.5 H18.5 M9,13 H15.5 M9,16.5 H15.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "table": "<path d=\"M5.3,5 H18.7 a1.8,1.8 0 0 1 1.8,1.8 V17.7 a1.8,1.8 0 0 1 -1.8,1.8 H5.3 a1.8,1.8 0 0 1 -1.8,-1.8 V6.8 a1.8,1.8 0 0 1 1.8,-1.8 Z M3.5,10 H20.5 M3.5,14.7 H20.5 M10,10 V19.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "delete": "<path d=\"M4.5,6.5 H19.5 M9,6.5 V3.8 H15 V6.5 M6.5,6.5 L7.4,20.2 H16.6 L17.5,6.5 M10.2,10.5 V16.5 M13.8,10.5 V16.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "battery": "<path d=\"M4.5,8 H17.0 a2,2 0 0 1 2,2 V14.5 a2,2 0 0 1 -2,2 H4.5 a2,2 0 0 1 -2,-2 V10 a2,2 0 0 1 2,-2 Z M21.8,11 V13.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M5.3999999999999995,10.2 H13.700000000000001 a0.6,0.6 0 0 1 0.6,0.6 V13.7 a0.6,0.6 0 0 1 -0.6,0.6 H5.3999999999999995 a0.6,0.6 0 0 1 -0.6,-0.6 V10.799999999999999 a0.6,0.6 0 0 1 0.6,-0.6 Z\" fill=\"currentColor\"/>", "zoom_in": "<path d=\"M4.0,10.5 a6.5,6.5 0 1 0 13.0,0 a6.5,6.5 0 1 0 -13.0,0 Z M15.4,15.4 L20.5,20.5 M10.5,7.8 V13.2 M7.8,10.5 H13.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "zoom_out": "<path d=\"M4.0,10.5 a6.5,6.5 0 1 0 13.0,0 a6.5,6.5 0 1 0 -13.0,0 Z M15.4,15.4 L20.5,20.5 M7.8,10.5 H13.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "theme": "<path d=\"M3.5,12 a8.5,8.5 0 1 0 17.0,0 a8.5,8.5 0 1 0 -17.0,0 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M12,3.5 a8.5,8.5 0 0 1 0,17 Z\" fill=\"currentColor\"/>", "chat": "<path d=\"M5.5,4.5 H18.5 a2,2 0 0 1 2,2 V14.5 a2,2 0 0 1 -2,2 H11.5 L7.5,20.5 V16.5 H5.5 a2,2 0 0 1 -2,-2 V6.5 a2,2 0 0 1 2,-2 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "phone": "<path d=\"M8.7,2.5 H15.3 a2.2,2.2 0 0 1 2.2,2.2 V19.3 a2.2,2.2 0 0 1 -2.2,2.2 H8.7 a2.2,2.2 0 0 1 -2.2,-2.2 V4.7 a2.2,2.2 0 0 1 2.2,-2.2 Z M11,18.3 H13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "strap": "<path d=\"M9.5,7.5 H14.5 a3,3 0 0 1 3,3 V13.5 a3,3 0 0 1 -3,3 H9.5 a3,3 0 0 1 -3,-3 V10.5 a3,3 0 0 1 3,-3 Z M6.5,10 L2,9 M6.5,14 L2,15 M17.5,10 L22,9 M17.5,14 L22,15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "image": "<path d=\"M5.5,4.5 H18.5 a2,2 0 0 1 2,2 V17.5 a2,2 0 0 1 -2,2 H5.5 a2,2 0 0 1 -2,-2 V6.5 a2,2 0 0 1 2,-2 Z M5.5,13 H8.5 L10,9 L12.5,16 L14.5,11.5 L15.3,13 H18.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "heart": "<path d=\"M12,21.35l-1.45,-1.32C5.4,15.36 2,12.28 2,8.5C2,5.42 4.42,3 7.5,3c1.74,0 3.41,0.81 4.5,2.09C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.42 22,8.5c0,3.78 -3.4,6.86 -8.55,11.54L12,21.35z\" fill=\"currentColor\"/>", "pulse": "<path d=\"M4.8,11 H8.4 L10,7.8 L12.4,14.6 L14.2,10 L14.9,11 H19.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"}, "pod": "<path d=\"M2,30 C18,26 26,26 40,27 V61 C26,62 18,62 2,58 Z M118,30 C102,26 94,26 80,27 V61 C94,62 102,62 118,58 Z\" fill=\"var(--strap)\"/><path d=\"M9,35 V53 M15,34 V54 M111,35 V53 M105,34 V54\" fill=\"none\" stroke=\"var(--podEdge)\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M43,16 H77 a18,18 0 0 1 18,18 V54 a18,18 0 0 1 -18,18 H43 a18,18 0 0 1 -18,-18 V34 a18,18 0 0 1 18,-18 Z\" fill=\"var(--pod)\"/><path d=\"M43.5,20.5 H76.5 a14,14 0 0 1 14,14 V53.5 a14,14 0 0 1 -14,14 H43.5 a14,14 0 0 1 -14,-14 V34.5 a14,14 0 0 1 14,-14 Z\" fill=\"none\" stroke=\"var(--podEdge)\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M40,45 H50 L54.5,35 L62,56 L67.5,41 L70.5,45 H80\" fill=\"none\" stroke=\"var(--podLine)\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "torso": "<path d=\"M136,-2 V20 C136,35 127,42 110,47 L80,55 C56,62 45,76 42,98 L32,182 H288 L278,98 C275,76 264,62 240,55 L210,47 C193,42 184,35 184,20 V-2 Z\" fill=\"var(--body)\"/><path d=\"M82,182 L86,112 C86,103 84,97 81,92 M238,182 L234,112 C234,103 236,97 239,92 M127,58 C138,65 149,66 156,62 M193,58 C182,65 171,66 164,62 M98,104 C112,117 142,117 157,106 M222,104 C208,117 178,117 163,106 M160,152 V172\" fill=\"none\" stroke=\"var(--crease)\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M83,121 C118,131 202,131 237,121 L238,137 C203,147 117,147 82,137 Z\" fill=\"var(--strap)\"/><path d=\"M146,119.5 H174 a11,11 0 0 1 11,11 V137.5 a11,11 0 0 1 -11,11 H146 a11,11 0 0 1 -11,-11 V130.5 a11,11 0 0 1 11,-11 Z\" fill=\"var(--pod)\"/><path d=\"M146.5,122.5 H173.5 a8.5,8.5 0 0 1 8.5,8.5 V137.0 a8.5,8.5 0 0 1 -8.5,8.5 H146.5 a8.5,8.5 0 0 1 -8.5,-8.5 V131.0 a8.5,8.5 0 0 1 8.5,-8.5 Z\" fill=\"none\" stroke=\"var(--podEdge)\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M146,134 H153 L156,128.5 L160.5,140.5 L164,131.5 L166,134 H174\" fill=\"none\" stroke=\"var(--podLine)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ART.icons[n]}</svg>`;
+const LOGO=n=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><g style="color:var(--primary)">${ART.icons.heart}</g><g style="color:var(--onPrimary)">${ART.icons.pulse}</g></svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+
+/* A made-up trace, only for this prototype. The app never draws a simulated signal. */
+const g=(x,c,w,a)=>a*Math.exp(-((x-c)**2)/(2*w*w));
+function ecg(t,q){
+  const beat=.77,n=Math.floor(t/beat+.03*Math.sin(t)),x=t-n*beat-.03*beat*Math.sin(t);let v=0;
+  for(const d of[-beat,0,beat]){const y=x+d;v+=g(y,.18,.022,90)+g(y,.325,.009,-110)+g(y,.345,.010,1050)+g(y,.37,.011,-260)+g(y,.58,.045,230)}
+  v+=25*Math.sin(t*1.3);
+  const h=k=>{const s=Math.sin(Math.floor(t*130)*k)*43758.5;return s-Math.floor(s)-.5};
+  return v+h(12.9898)*(q==="poor"?900:q==="fair"?130:16);
+}
+const Q={good:["Good signal","good","The signal was stable for this recording."],fair:["Usable signal","good","Usable, with some noise or small gaps."],poor:["Poor signal","problem","Much of the trace is noisy or has poor contact."],incomplete:["Incomplete","caution","Part of the signal is missing."]};
+const LEN=[["30 seconds",30,"A quick snapshot, about as long as a typical smartwatch ECG."],["5 minutes",300,"A good choice for everyday use."],["30 minutes",1800,"For a longer look while you rest or work quietly."],["Until I stop",null,"Runs until you tap Stop, for up to 24 hours."]];
+const ASK="Please help me understand this ECG recording. Describe the waveform at a general educational level, explain any visible patterns, and identify limitations in the recording quality. Do not treat this recording as a medical diagnosis.";
+const PROB={
+ off:["Bluetooth is off",["Turn on Bluetooth so your phone can reach the strap."]],
+ none:["We couldn't find your strap",["Put the strap on. It only switches on against your skin.","Wet the pads on the back of the strap.","Hold your phone close to your chest.","Close other fitness apps. One may be using the strap."]],
+ busy:["Found your strap, but couldn't connect",["Close other fitness apps. One may be using the strap.","Unclip the sensor from the strap, then clip it back on."]]};
+const SESSIONS=()=>[
+ {id:1,when:"24 Dec 2026, 3:46 pm",month:"December 2026",dur:300,q:"good",cap:100,gaps:[],hr:78,note:""},
+ {id:2,when:"22 Dec 2026, 8:10 am",month:"December 2026",dur:300,q:"fair",cap:98,gaps:[[121,127]],hr:71,note:"Before breakfast"},
+ {id:3,when:"19 Dec 2026, 9:32 pm",month:"December 2026",dur:1284,q:"incomplete",cap:83,gaps:[[402,610]],hr:66,note:""},
+ {id:4,when:"28 Nov 2026, 7:05 am",month:"November 2026",dur:30,q:"poor",cap:100,gaps:[],hr:null,note:""}];
+const fresh=o=>Object.assign({stack:["home"],conn:"no",problem:null,perm:"ask",recv:false,q:"good",check:null,result:null,len:1,rec:false,t:0,recGaps:[],details:false,adv:false,theme:"Match phone",sessions:SESSIONS(),sid:1,vp:{s:0,w:6},play:false,known:false,worn:false,sh:{image:true,details:true,csv:false,note:false,noteText:"",ask:ASK,from:null,text:false},dlg:null,sheet:false,sent:null,snack:null,plan:"ok"},o);
+
+/* ---------- screens ---------- */
+const st=(t,c)=>`<span class="inl ${c}" style="font-weight:600;font-size:.9em">${c==="good"?I("check_circle"):I("warning")}<span>${t}</span></span>`;
+const big=(t,a,o={})=>`<button class="big ${o.danger?"danger":""}" data-a="${a}" ${o.off?"disabled":""}>${o.icon?I(o.icon):""}${t}</button>`;
+const txt=(t,a,off,ic)=>`<button class="txt" data-a="${a}" ${off?"disabled":""}>${ic?I(ic):""}${t}</button>`;
+const hint=(t,c="")=>`<p class="hint ${c}">${t}</p>`,p=t=>`<p class="p">${t}</p>`,sec=(t,x="")=>`<h2 class="s">${t}${x}</h2>`;
+const li=(ic,t,d,a,c="")=>`<button class="li" data-a="${a}"><i class="badge ${c}">${I(ic)}</i><span><b class="${c}">${t}</b>${d?`<span class="hint">${esc(d)}</span>`:""}</span>${I("next")}</button>`;
+const card=(h,c="")=>`<div class="card ${c}">${h}</div>`;
+const steps=(a,ic)=>`<ol class="steps">${a.map((x,i)=>`<li><i>${ic?I("check"):i+1}</i><span>${x}</span></li>`).join("")}</ol>`;
+const cv=(k,h,x="")=>`<canvas data-k="${k}" style="height:${h}px" ${x}></canvas>`;
+const chart=(k,h,l,x="")=>`<div class="chart">${cv(k,h,`role="img" aria-label="${l}" ${x}`)}</div>`;
+const live=h=>chart("live",h,"Live ECG signal");
+const ban=(ic,t,c,d,x="",m="")=>`<div class="ban ${c} ${m}" aria-live="polite">${I(ic)}<b>${t}</b>${m?"":x||"<span></span>"}${d?`<span class="d">${d}</span>`:""}</div>`;
+const tone=(t,c,d)=>ban(c==="good"?"check_circle":"warning",t,c,d,c==="good"?I("signal"):"");
+const dr=(a,b)=>`<div class="dr"><span>${a}</span>${b==null?"Not available":`<b>${b}</b>`}</div>`;
+const opts=(a,sel,act)=>`<div class="seg${a.length}">${a.map((x,i)=>`<button class="opt" aria-pressed="${i===sel}" data-a="${act}:${i}">${x}</button>`).join("")}</div>`;
+const lens=S=>opts(["30 s","5 min","30 min","Until stop"],S.len,"len");
+const span=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h} h ${m} min`:m?`${m} min${r?` ${r} s`:""}`:`${r} s`};
+const ses=S=>S.sessions.find(x=>x.id===S.sid);
+const recRow=s=>`<button class="li" data-a="open:${s.id}"><i class="th">${cv("thumb:"+s.q,34,'aria-hidden="true"')}</i><span><b>${s.when.split(", ")[0]}</b><span class="hint" style="display:block">${s.when.split(", ")[1]}, ${span(s.dur)}</span>${st(Q[s.q][0],Q[s.q][1])}${s.note?`<span class="hint" style="display:block">${esc(s.note)}</span>`:""}</span>${I("next")}</button>`;
+const gapText=s=>!s.gaps.length?"No gaps detected.":`1 gap, ${mmss(s.gaps[0][1]-s.gaps[0][0])} missing.`;
+const facts=s=>`<div class="facts"><div>${I("timer")}<span><span class="hint">Duration</span><b>${span(s.dur)}</b></span></div><div>${I("signal")}<span><span class="hint">Captured</span><b>${s.cap}%</b></span></div></div>`;
+const facts2=s=>`<div class="facts"><div>${I("timer")}<span><span class="hint">Duration</span><b>${span(s.dur)}</b></span></div><div>${I("signal")}<span><span class="hint">Signal</span><b class="${Q[s.q][1]}">${Q[s.q][0].replace(" signal","")}</b></span></div></div>`;
+const POD=`<svg class="pod" viewBox="0 0 120 88" aria-hidden="true">${ART.pod}</svg>`,TOR=`<svg class="tor" viewBox="0 0 320 180" aria-hidden="true">${ART.torso}</svg>`;
+const ring=(s,off)=>`<div class="ill ${off?"off":""}">${cv("rings:"+s,178,'aria-hidden="true"')}${POD}</div>`;
+const stepper=n=>`<div class="stepper" role="img" aria-label="Step ${n} of 3">${["Wear","Connect","Ready"].map((t,i)=>`<div class="${i<n?"on":""}"><i>${i<n-1||n===3?I("check"):i+1}</i>${t}</div>`).join("")}</div>`;
+const WEAR=["Wet the two pads on the back of the strap.","Wear it just below your chest, against your skin.","Keep it snug, but not too tight.","Centre the sensor on your chest."];
+function liveSig(S){
+  if(S.problem==="off")return["Bluetooth is off","problem","Turn it on so the strap can reconnect."];
+  if(S.conn==="search"||S.conn==="found")return["Looking for your strap","caution"];
+  if(S.conn!=="yes")return["Strap disconnected","problem","Move closer to your phone. It reconnects by itself."];
+  if(!S.recv)return["No signal arriving","problem","Check that the strap is snug and the pads are wet."];
+  return S.q==="good"?["Good signal","good"]:S.q==="fair"?["Usable signal","good"]:["Signal needs attention","caution","Sit still, relax your arms and check the strap is snug."];
+}
+const clearest=s=>s.id===1?42:s.dur<=30?0:18;
+const shareStart=S=>{const s=ses(S);return Math.min(Math.max(0,s.dur-30),S.sh.from==null?clearest(s):Math.floor(S.sh.from))};
+function shareText(S){
+  const s=ses(S),h=S.sh,o=[],a=[],b=shareStart(S);
+  if(h.ask.trim())o.push(h.ask.trim());
+  if(h.details)o.push(["ECG recording from StrapTrace","Recorded: "+s.when,"Length: "+mmss(s.dur),"Sensor: Polar H10 chest strap, single lead","Sampling: 130 Hz nominal, in microvolts, not filtered by StrapTrace",`Recording quality: ${Q[s.q][0]}. ${Q[s.q][2]}`,`Signal captured: ${s.cap}%. ${gapText(s)}`,"Heart rate (estimate): "+(s.hr?s.hr+" bpm average":"not available")].join("\n"));
+  if(h.note&&h.noteText.trim())o.push("My note: "+h.noteText.trim());
+  if(h.image)a.push(`Image: ${mmss(b)} to ${mmss(Math.min(b+30,s.dur))} of the recording, at 25 mm/s and 10 mm/mV`);
+  if(h.csv)a.push("CSV: every sample. A new segment number means data is missing before it");
+  if(a.length)o.push("Attached\n"+a.join("\n"));
+  return o.join("\n\n");
+}
+const prev=(S,a)=>{const s=ses(S);return`<div ${a?`data-a="${a}" style="cursor:pointer"`:""}>${chart("prev:"+s.q+":"+clearest(s),150,"Preview of the ECG waveform")}<p class="hint" style="margin-top:6px">6 seconds from ${mmss(clearest(s))}</p></div>`};
+const V={
+ home(S){
+  const c=S.conn,y=c==="yes",bad=c==="lost"||S.problem,l=S.sessions[0];
+  const h=y?(S.recv?[I("check_circle"),"good","Strap connected"]:[I("warning"),"caution","No signal yet"]):c==="search"||c==="found"?["","","Looking for your strap"]:bad?[I("warning"),"problem",c==="lost"?"Strap out of reach":PROB[S.problem][0]]:["","","Strap not connected"];
+  const d=y&&!S.recv?hint("Check it is snug and the pads are wet."):hint("Polar H10");
+  return{home:1,tab:1,body:`<button class="dev ${y?"":"off"}" data-a="${y?"tab:settings":"connectOnly"}">${POD}<span><b class="inl ${h[1]}">${h[0]}<span style="color:var(--ink)">${h[2]}</span></b>${d}${y?`<span class="inl hint">${I("battery")}90%</span>`:`<b style="color:var(--primary);font-size:.9em">Tap to connect</b>`}</span>${I("next")}</button>
+  ${big("Start recording","start",{icon:"play"})}
+  ${l?`<div>${sec("Latest recording",txt("See all","tab:history"))}${card(recRow(l))}</div>${card(li("help","How to wear the strap","For a clear signal","go:guide"))}`:
+   `<div>${sec("How it works")}${card([["strap","Wear the strap","Snug, just below your chest"],["signal","Check the signal","Takes about 15 seconds"],["timer","Record","It saves by itself when done"]].map(x=>`<div class="li" style="cursor:default"><i class="badge">${I(x[0])}</i><span><b>${x[1]}</b><span class="hint">${x[2]}</span></span></div>`).join(""))}</div><div class="mid">${txt("How to get a clear signal","go:guide",0,"help")}</div>`}
+  <div class="mid">${txt("Not a medical device. Learn more","go:about")}</div>`}},
+ history(S){
+  if(!S.sessions.length)return{title:"History",tab:1,body:`${ring("idle")}<div class="mid" style="display:grid;gap:6px"><h2 class="t">No recordings yet</h2>${hint("Recordings you save appear here. They stay on this phone.")}</div>${big("Start recording","start",{icon:"play"})}`};
+  const g={};S.sessions.forEach(s=>(g[s.month]??=[]).push(s));
+  return{title:"History",tab:1,body:Object.entries(g).map(([m,a])=>`<div>${sec(m)}<div style="display:grid;gap:10px">${a.map(r=>card(recRow(r))).join("")}</div></div>`).join("")}},
+ settings(S){const y=S.conn==="yes";
+  return{title:"Settings",tab:1,body:`<div>${sec("Your strap")}${card(y?`<div class="li" style="cursor:default"><i class="badge">${I("strap")}</i><span><b>Polar H10 12345678</b><span class="hint">Connected, battery 90%</span></span></div><div class="pad" style="border-top:1px solid var(--line)">${hint("Disconnect before taking the strap off, to save its battery.")}<div>${txt("Disconnect","disconnect")}</div></div>`:li("strap","Connect a Polar H10","Not connected","connectOnly"))}</div>
+  <div>${sec("Recording")}${card(`<div class="pad"><b style="font-weight:600">Usual duration</b>${lens(S)}</div><label class="ck"><i class="badge">${I("layers")}</i><span><b>Advanced view</b><span class="hint">Open recordings at their technical details, and show live details while recording.</span></span><input type="checkbox" role="switch" data-c="adv" ${S.adv?"checked":""}></label>`)}</div>
+  <div>${sec("Appearance")}${opts(["Match phone","Light","Dark"],["Match phone","Light","Dark"].indexOf(S.theme),"theme")}</div>
+  <div>${sec("Your data")}${ban("lock","Stored only on this phone","neutral","StrapTrace has no account and no internet access. A recording leaves only when you save a copy or share it.")}<div style="height:10px"></div>${card(li("delete","Delete all recordings",S.sessions.length?S.sessions.length+" on this phone":"There are none",S.sessions.length?"dlg:all":"","problem"))}</div>
+  <div>${sec("Help")}${card(li("help","How to record","Wearing the strap and getting a clear signal","go:guide")+li("info","About StrapTrace","Not a medical device, licences and version","go:about"))}</div>`}},
+ connect(S){
+  let n=2,ill,t,d,b="",a="";
+  if(!S.known&&!S.worn)return{title:"Connect your strap",body:`${stepper(1)}<div class="ill">${TOR}</div><h2 class="t">Position the strap</h2>${steps(WEAR,1)}`,act:big("Next","worn")+txt("Need help?","go:guide",0,"help")};
+  if(S.perm!=="ok"){const x=S.perm==="denied";ill=ring("idle",x);t=x?"StrapTrace needs your permission":"Allow StrapTrace to find it";
+   d=x?"Without it, your phone won't let StrapTrace look for the strap.":"Your phone will ask about nearby devices. This is used only for your strap, never for your location.";
+   if(x)b=card(`<div class="pad">${steps(["Open settings.","Tap Permissions.","Allow Nearby devices, then come back."])}</div>`);
+   a=x?big("Open settings","permSettings")+txt("Ask me again","perm"):big("Continue","perm")}
+  else if(S.conn==="yes"){n=3;ill=ring("on");t="Strap connected";d="Polar H10 12345678"}
+  else if(S.conn==="lost"){ill=ring("idle",1);t="Strap out of reach";d="It reconnects by itself when it is close enough.";b=card(`<div class="pad">${steps(["Check that you are still wearing the strap.","Hold your phone close to your chest."])}</div>`);a=big("Search again","search")}
+  else if(S.problem){ill=ring("idle",1);t=PROB[S.problem][0];d=S.problem==="off"?"":"Check these, then try again.";b=card(`<div class="pad">${steps(PROB[S.problem][1])}</div>`);a=big("Try again","search")}
+  else if(S.conn==="found"){ill=ring("search");t="Found your strap";d="Connecting to Polar H10 12345678";a=txt("Cancel","back")}
+  else{ill=ring("search");t="Looking for your strap";d="This can take a few seconds.";b=`<div>${sec("While you wait, check that")}${card(`<div class="pad">${steps(["The strap is on. It only switches on against your skin.","The pads on the back are wet.","Your phone is close to you."],1)}</div>`)}</div>`;a=txt("Cancel","back")}
+  return{title:"Connect your strap",body:`${stepper(n)}${ill}<div class="mid" style="display:grid;gap:6px" aria-live="polite"><h2 class="t">${t}</h2>${d?`<p class="p" style="color:var(--soft)">${d}</p>`:""}</div>${b}`,act:a}},
+ prepare(S){
+  const x=S.result,ok=x==="good"||x==="fair",dis=S.conn==="no"||S.conn==="lost",L=liveSig(S);let m,a;
+  if(!S.recv)m=tone(L[0],L[1],L[2]);
+  else if(x)m=tone(ok?Q[x][0]:"Not quite ready",ok?"good":"caution",x==="good"?"You're ready to record.":x==="fair"?"Usable, with some noise. Sitting still gives a cleaner trace.":"The signal is noisy. Sit still, relax your arms and check the strap, then try again.");
+  else m=`<div class="ban neutral">${I("signal")}<b>Checking your signal</b><span></span><span class="d">Sit still and breathe normally. About <span data-l="left">${Math.ceil(15-(S.check||0))}</span> seconds left.</span><div class="prog"><i data-l="check" style="width:${(S.check||0)/.15}%"></i></div></div>`;
+  a=dis?big("Find my strap","start"):ok?big("Start recording","record",{off:!S.recv,icon:"play"}):x?big("Check again","recheck",{off:!S.recv})+txt("Record anyway","record",!S.recv):big("Start recording","record",{off:1,icon:"play"});
+  return{title:"Signal check",body:`${live(210)}${m}<div>${sec("Recording duration")}${lens(S)}<p class="hint" style="margin-top:8px">${LEN[S.len][2]}</p></div>`,act:`<p class="safe">StrapTrace can't diagnose any condition. <b>Chest pain, trouble breathing or feeling faint? Call your local emergency number now.</b></p>`+a}},
+ record(S){const L=liveSig(S),n=LEN[S.len][1],hr=S.recv&&S.q!=="poor";
+  return{title:"Recording",noback:1,body:`<div class="mid"><span class="pill"><i></i>Recording</span><div class="timer" data-l="timer">${mmss(S.t)}</div>${hint(n?`Stops by itself after ${span(n)}`:"Tap Stop when you are done")}</div>${n?`<div class="prog"><i data-l="prog" style="width:${S.t/n*100}%"></i></div>`:""}${live(220)}
+  ${tone(L[0],L[1],(L[2]||"")+(S.recv?"":" Still recording: the missing part will be marked."))}
+  ${S.conn==="lost"?`<button class="big soft" data-a="reconnect">Search again</button>`:""}
+  ${card(`<button class="li" data-a="details" aria-expanded="${S.details}"><i class="badge">${I("layers")}</i><span><b>Live details</b></span><svg class="i" viewBox="0 0 24 24" style="transform:rotate(${S.details?-90:90}deg)">${ART.icons.next}</svg></button>${S.details?`<div class="pad" style="gap:0;border-top:1px solid var(--line)">${dr("Heart rate (estimate)",hr?"78 bpm":null)}${dr("Signal, last 4 seconds",S.recv?Q[S.q][0]:null)}${dr("Skin contact",S.recv?(S.q==="poor"?"Poor":"Good"):null)}${dr("Range, last 8 seconds",S.recv?(S.q==="poor"?"-702 to 1,418 µV":"-287 to 1,071 µV"):null)}${dr("Sampling rate (nominal)","130 Hz")}${dr("Strap battery","90%")}</div>`:""}`)}`,act:big("Stop recording","dlg:stop",{danger:1,icon:"stop"})}},
+ complete(S){const s=ses(S),ok=s.q==="good"||s.q==="fair";
+  return{title:"Recording saved",homeIcon:1,body:`${ban(ok?"check_circle":"warning","Recording saved",ok?"good":"caution",ok?s.when:Q[s.q][2],"","hero")}${facts2(s)}${prev(S)}
+  ${ok?"":`<div>${sec("For a clearer recording")}${card(`<div class="pad">${steps(["Wet the pads and tighten the strap a little.","Sit or lie still with your arms relaxed.","Keep your phone within reach."],1)}</div>`)}</div>`}
+  ${card((ok?"":li("file","View summary","","view"))+li("layers","Advanced details","Full waveform and technical data","viewAdv")+li("share","Share with AI","Optional. You choose what to send","share"))}`,
+  act:ok?big("View summary","view"):big("Record again","start",{icon:"play"})}},
+ summary(S){const s=ses(S);
+  return{title:"Recording",body:`<h2 class="t">${s.when}</h2>${facts(s)}${prev(S,"go:advanced")}${tone(Q[s.q][0],Q[s.q][1],Q[s.q][2]+" "+gapText(s))}${hint("This describes how clear the recording is, not your health.")}
+  ${card(li("layers","Advanced details","Full waveform, signal quality and technical data","go:advanced")+li("note",s.note?"Your note":"Add a note",s.note,"dlg:note"))}
+  <div>${sec("Save a copy")}${card(li("file","PDF report","Summary and ECG strips","save:PDF")+li("table","Raw data (CSV)","Every sample, for other tools","save:CSV"))}</div>
+  ${card(li("delete","Delete recording","","dlg:one","problem"))}`,act:big("Share with AI","share",{icon:"share"})}},
+ advanced(S){const s=ses(S),v=S.vp,miss=s.gaps.reduce((a,b)=>a+b[1]-b[0],0),n=Math.round((s.dur-miss)*130),box=(t,h)=>`<div>${sec(t)}${card(`<div class="pad" style="gap:0">${h}</div>`)}</div>`;
+  return{title:"Advanced details",body:`<div>${chart("explore",260,"ECG waveform")}<div style="display:flex;align-items:center;margin-top:6px"><b data-l="win" style="flex:1;font-weight:600;font-size:.92em">${v.w.toFixed(1)} seconds from ${mmss(v.s)}</b><button class="icon" aria-label="Zoom out" data-a="zoom:2" ${v.w>=Math.min(60,s.dur)?"disabled":""}>${I("zoom_out")}</button><button class="icon" aria-label="Zoom in" data-a="zoom:.5" ${v.w<=1?"disabled":""}>${I("zoom_in")}</button><button class="icon" aria-label="${S.play?"Pause":"Play"}" data-a="play" style="background:var(--tint);color:var(--primary)">${I(S.play?"pause":"play")}</button></div></div>
+  ${card(`<div class="pad"><b style="font-weight:600;font-size:.92em">Whole recording</b>${cv("over",48,'role="slider" tabindex="0" aria-label="Position in the recording" aria-valuemin="0" aria-valuemax="'+s.dur+'" aria-valuenow="'+Math.floor(v.s)+'"')}<div class="hint" style="display:flex;flex-wrap:wrap;gap:4px 14px"><span><b class="good">▁</b> Clear</span><span><b class="caution">▄</b> Some noise</span><span><b class="problem">▇</b> Noisy</span><span><b style="background:var(--gap)">&nbsp;&nbsp;&nbsp;</b> Missing</span></div></div>`)}
+  ${hint("Grid: 0.2 s across when zoomed in, 1 s when zoomed out, and 0.5 mV up. Pinch to zoom, swipe to move.")}
+  ${box("Measured",dr("Duration",mmss(s.dur))+dr("Samples received",n.toLocaleString("en"))+dr("Signal range","-291 to 1,074 µV")+dr("Gaps",s.gaps.length)+dr("Missing time",miss?mmss(miss):"None"))}
+  ${box("Calculated from the samples",dr("Sampling rate (nominal 130 Hz)","129.9 Hz")+dr("Signal captured",s.cap+"%")+dr("Time without notable noise",{good:"98%",fair:"83%",incomplete:"91%",poor:"22%"}[s.q])+dr("Longest unbroken stretch",mmss(s.gaps.length?Math.max(s.gaps[0][0],s.dur-s.gaps[0][1]):s.dur)))}
+  ${box("Estimated",dr("Average heart rate",s.hr?s.hr+" bpm":null)+hint("From the strap's own readings, counted only while the signal was usable."))}
+  ${box("Recording",dr("Started",s.when)+dr("Sensor","Polar H10 12345678")+dr("Leads","Single lead")+dr("Units","Microvolts (µV)")+dr("Filtering by StrapTrace","None")+dr("Ended","Normally"))}
+  ${s.gaps.length?box("Missing parts",s.gaps.map(x=>dr(mmss(x[0])+" to "+mmss(x[1]),mmss(x[1]-x[0]))).join("")):""}${hint("Noise ratings are provisional and never judge heart rhythm.")}`,act:big("Share this part with AI","sharePart",{icon:"share"})}},
+ share(S){const s=ses(S),h=S.sh,b=shareStart(S),n=Math.min(30,s.dur);
+  const ck=(k,ic,t,d)=>`<label class="ck"><input type="checkbox" data-c="${k}" ${h[k]?"checked":""}><span><b>${t}</b><span class="hint">${esc(d)}</span></span><i class="badge">${I(ic)}</i></label>`;
+  return{title:"Share with AI",body:`${ban("lock","Your choice, every time","neutral","Nothing leaves this phone until you pick an app.")}
+  <div>${sec("Select what to share")}${card(ck("image","image","Waveform image",`${n} seconds from ${mmss(b)}, ${h.from==null?"the clearest part":"the part you chose"}`)+(h.image?`<div class="paper">${cv("paper:"+s.q+":"+b,200,'role="img" aria-label="The waveform image that will be sent"')}</div>`:"")+ck("details","file","Recording details","Date, duration, quality, sensor model and estimated heart rate")+ck("csv","table","All raw samples (CSV)","Only some apps accept this. If yours isn't offered, turn it off.")+ck("note","note","My note","Optional")+(h.note?`<div style="padding:0 14px 14px"><textarea class="one" data-t="noteText" aria-label="My note" placeholder="For example: at rest, after exercise">${esc(h.noteText)}</textarea></div>`:""))}</div>
+  <div>${sec("Your question")}<textarea data-t="ask" aria-label="Your question">${esc(h.ask)}</textarea><p class="hint" style="margin-top:6px">Change it, or clear it to send none.</p></div>
+  ${card(`<button class="li" data-a="shText" aria-expanded="${h.text}"><i class="badge">${I("chat")}</i><span><b>See the exact text</b></span><svg class="i" viewBox="0 0 24 24" style="transform:rotate(${h.text?-90:90}deg)">${ART.icons.next}</svg></button>${h.text?`<div class="pad" style="border-top:1px solid var(--line)"><p class="pre">${esc(shareText(S))}</p></div>`:""}<div class="pad" style="border-top:1px solid var(--line);gap:0">${hint("Some apps keep only the image. If yours does, paste the text into the chat.")}<div>${txt("Copy the text","copy")}</div></div>`)}
+  ${ban("info","The app you pick receives this data","neutral","Its own privacy policy applies from then on. AI answers can be wrong and don't replace a doctor.")}`,
+  act:big("Choose an app","sheet",{icon:"share",off:!(h.image||h.details||h.csv||(h.note&&h.noteText.trim())||h.ask.trim())})}},
+ guide(){return{title:"How to record",body:`<div class="ill">${TOR}</div><div>${sec("Before you record")}${card(`<div class="pad">${steps([...WEAR,"Close other fitness apps. One may be using the strap."],1)}</div>`)}</div><div>${sec("While recording")}${card(`<div class="pad">${steps(["Stay still and breathe normally.","Keep your phone near you. If the connection drops, that part is marked as missing.","You can lock the screen. Recording carries on."],1)}</div>`)}</div><div>${sec("What the labels mean")}${card(`<div class="pad">${hint("They describe how clear the recording is, not your health.")}${[["good","Clear and steady."],["fair","Usable, with some noise."],["poor","Too noisy. Check the strap."],["incomplete","Part of it is missing."]].map(x=>`<div>${st(Q[x[0]][0],Q[x[0]][1])}${p(x[1])}</div>`).join("")}</div>`)}</div>${ban("battery","When you finish","neutral","Disconnect in Settings before taking the strap off. This saves its battery.")}`}},
+ about(){return{title:"About StrapTrace",body:`<div style="display:flex;gap:12px;align-items:center">${LOGO(48)}<div><h1>StrapTrace</h1>${hint("Version 0.4.0")}</div></div>${ban("info","Not a medical device","caution","StrapTrace records and displays a single-lead signal from a Polar H10. It is not intended to diagnose, treat, or rule out medical conditions. Do not use it for emergencies.")}<div>${sec("Your privacy")}${card(`<div class="pad">${p("Recordings stay on this phone. StrapTrace has no account, no ads and no tracking, and it has no internet access.")}</div>`)}</div>`}},
+ other(S){return{title:S.sent,body:`${ban("info",S.sent+" opens here","neutral","This is another app, outside StrapTrace. The message below is waiting for you to send it.")}${S.sh.image?card(cv("paper:"+ses(S).q+":"+shareStart(S),200),"paper"):""}<p class="pre">${esc(shareText(S))}</p>`,act:big("Back to StrapTrace","back")}}
+};
+const DLG={
+ stop:S=>["Stop recording?",p(`The ${mmss(S.t)} recorded so far will be saved.`),"Keep recording","Stop and save","finish"],
+ one:()=>["Delete this recording?",p("It is removed from this phone and can't be brought back. Copies you saved or shared are not affected."),"Cancel","Delete","delOne"],
+ all:S=>[`Delete all ${S.sessions.length} recordings?`,p("They are removed from this phone and can't be brought back. Copies you saved or shared are not affected."),"Cancel","Delete","delAll"],
+ note:S=>["Note",`<textarea data-t="noteDraft" aria-label="Note" placeholder="For example: after a walk">${esc(ses(S).note)}</textarea>`,"Cancel","Save","saveNote"],
+ perm:()=>["Allow StrapTrace to find, connect to, and determine the relative position of nearby devices?",hint("This prompt is shown by Android."),"Don't allow","Allow","permYes"]};
+function html(S){
+  const name=S.stack[S.stack.length-1],v=V[name](S),tabs=[["home","Home"],["history","History"],["settings","Settings"]];let o="";
+  if(S.dlg){const d=DLG[S.dlg](S);o=`<div class="scrim"><div class="dlg" role="dialog" aria-modal="true"><h2 class="t">${d[0]}</h2>${d[1]}<div class="r">${txt(d[2],"dlgNo")}${txt(d[3],d[4])}</div></div></div>`}
+  if(S.sheet)o=`<div class="scrim b"><div class="sheet"><b>Share recording</b><div class="hint">${[S.sh.image&&"1 image",S.sh.csv&&"1 CSV file","text"].filter(Boolean).join(", ")}. This sheet is drawn by Android and lists the apps on the phone.</div><div class="apps">${["ChatGPT","Gemini","Messages","Drive"].map(a=>`<button data-a="send:${a}"><i>${a[0]}</i>${a}</button>`).join("")}</div>${txt("Cancel","sheetNo")}</div></div>`;
+  const top=v.home?`<div class="top home">${LOGO(34)}<span>StrapTrace</span></div>`:`<div class="top ${v.tab||v.noback?"plain":""}">${v.homeIcon?`<button class="icon" aria-label="Go to Home" data-a="tab:home">${I("home")}</button>`:v.tab||v.noback?"":`<button class="icon" aria-label="Back" data-a="back">${I("back")}</button>`}<span>${v.title}</span></div>`;
+  return`<div class="status"><span>9:41</span><span>90%</span></div>${top}<div class="body">${v.body}</div>${v.act?`<div class="act">${v.act}</div>`:""}${v.tab?`<nav class="nav">${tabs.map(t=>`<button data-a="tab:${t[0]}" ${t[0]===name?'aria-current="page"':""}><span>${I(t[0])}</span>${t[1]}</button>`).join("")}</nav>`:""}${o}${S.snack?`<div class="snack" role="status">${S.snack}</div>`:""}`;
+}
+
+/* ---------- canvases ---------- */
+function draw(c,S,now){
+  const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w)return;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const x=c.getContext("2d"),css=getComputedStyle(c),k=n=>css.getPropertyValue("--"+n).trim();
+  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);const[kind,a,b]=c.dataset.k.split(":");
+  const path=(f,t0,span,X,Y,col,lw,gaps=[])=>{x.strokeStyle=col;x.lineWidth=lw;x.lineJoin="round";x.beginPath();let pen=0;for(let i=Math.ceil(t0*130);i<=(t0+span)*130;i++){const t=i/130;if(t<0||gaps.some(z=>t>=z[0]&&t<z[1])){pen=0;continue}const px=X(t),py=Y(f(t));pen?x.lineTo(px,py):x.moveTo(px,py);pen=1}x.stroke()};
+  const chart=(f,t0,span,gaps=[],end=1e9)=>{
+    const R=1500,X=t=>(t-t0)/span*w,Y=v=>h/2*(1-v/R),fine=w*.2/span>=6,s=fine?.2:1;x.lineWidth=1;
+    for(let i=Math.floor(t0/s);i*s<=t0+span;i++){x.strokeStyle=k(!fine||i%5===0?"gmaj":"gmin");x.beginPath();x.moveTo(X(i*s),0);x.lineTo(X(i*s),h);x.stroke()}
+    for(let v=-R;v<=R;v+=500){x.strokeStyle=k(v?"gmin":"gmaj");x.beginPath();x.moveTo(0,Y(v));x.lineTo(w,Y(v));x.stroke()}
+    x.fillStyle=k("gap");for(const z of gaps)if(z[1]>t0&&z[0]<t0+span)x.fillRect(X(Math.max(z[0],t0)),0,X(Math.min(z[1],t0+span))-X(Math.max(z[0],t0)),h);
+    path(f,t0,Math.min(span,end-t0),X,Y,k("trace"),2,gaps)};
+  if(kind==="rings"){
+    const cx=w/2,cy=h/2,R=r=>{x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()};x.strokeStyle=k("primary");x.lineWidth=2;
+    if(a==="search")for(let i=0;i<3;i++){const q=(now/2400+i/3)%1;x.globalAlpha=(1-q)*.7;R(60+q*90)}
+    else if(a==="on")for(let i=0;i<2;i++){x.globalAlpha=.5-i*.25;R(82+i*26)}
+    x.globalAlpha=1
+  }else if(kind==="live"){const t=S.clock!=null?S.clock:now/1000;chart(z=>ecg(z,z<(S.badFrom??1e12)?(S.q==="poor"?"good":S.q):S.q),t-5,5,S.recv||S.lostAt!=null?(S.lostAt!=null?[[S.lostAt,S.backAt??1e12]]:[]):[[-1e12,1e12]])}
+  else if(kind==="thumb"){const lo=-320,hi=1150;path(t=>ecg(t,a==="incomplete"?"good":a),4,2.4,t=>(t-4)/2.4*w,v=>Math.min(h,Math.max(0,h*(1-(v-lo)/(hi-lo)))),k("trace"),1.5)}
+  else if(kind==="prev")chart(t=>ecg(t,a==="incomplete"?"good":a),+b,6);
+  else if(kind==="explore"){const s=ses(S);chart(t=>ecg(t,s.q==="incomplete"?"good":s.q),S.vp.s,S.vp.w,s.gaps,s.dur)}
+  else if(kind==="over"){const s=ses(S),n=Math.min(150,Math.floor(s.dur/2));x.globalAlpha=.7;
+    for(let i=0;i<n;i++){const z=i/n*s.dur;if(s.gaps.some(q=>z>=q[0]&&z<q[1]))continue;const r=Math.abs(Math.sin(i*91.7)),v=s.q==="poor"?(r>.25?2:1):s.q==="fair"?(r>.83?1:0):(r>.985?1:0),q=[.2,.5,.8][v];x.fillStyle=k(["good","caution","problem"][v]);x.fillRect(i/n*w,h*(1-q),w/n+.5,h*q)}
+    x.globalAlpha=1;x.fillStyle=k("gap");for(const z of s.gaps)x.fillRect(z[0]/s.dur*w,0,(z[1]-z[0])/s.dur*w,h);
+    x.strokeStyle=k("primary");x.lineWidth=2;x.strokeRect(Math.min(w-7,S.vp.s/s.dur*w+1),1,Math.max(6,S.vp.w/s.dur*w-2),h-2)}
+  else if(kind==="paper"){
+    const m=w*50/1600,mm=(w-2*m)/250;x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";x.font=`700 ${w*34/1600}px sans-serif`;x.fillText("ECG recording · StrapTrace",m,w*50/1600);
+    const s=ses(S);x.fillStyle="#3c3c3c";x.font=`${w*23/1600}px sans-serif`;x.fillText(`${s.when} · Polar H10, single lead · showing ${mmss(+b)} to ${mmss(Math.min(+b+30,s.dur))} of ${mmss(s.dur)}`,m,w*86/1600);
+    for(let r=0;r<3;r++){const T=w*(130+r*200)/1600,H=30*mm,t0=+b+r*10;for(let i=0;i<=250;i++){if(i%5&&mm<1.6)continue;x.strokeStyle=i%5?"#f8d2d2":"#eca6a6";x.lineWidth=.5;x.beginPath();x.moveTo(m+i*mm,T);x.lineTo(m+i*mm,T+H);x.stroke()}for(let i=0;i<=30;i+=5){x.beginPath();x.moveTo(m,T+i*mm);x.lineTo(w-m,T+i*mm);x.stroke()}
+      path(t=>ecg(t,a==="incomplete"?"good":a),t0,10,t=>m+(t-t0)*25*mm,v=>T+H*.6-v/1000*10*mm,"#000",.9)}
+    x.fillStyle="#3c3c3c";x.font=`${w*23/1600}px sans-serif`;x.fillText("25 mm/s · 10 mm/mV · 130 Hz · not filtered by StrapTrace. Not a diagnosis.",m,w*765/1600)}
+}
+
+/* ---------- prototype behaviour ---------- */
+let view="proto",theme="light",scale=1,S=fresh(),timers=[];
+const later=(ms,f)=>timers.push(setTimeout(()=>{f();paint()},ms)),stopTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+const cur=()=>S.stack[S.stack.length-1],go=n=>S.stack.push(n);
+function toast(t){S.snack=t;setTimeout(()=>{S.snack=null;paint()},2600)}
+function connected(){S.conn="yes";S.problem=null;later(700,()=>{if(cur()==="connect"){S.stack.pop();if(S.want==="record")go("prepare")}});S.known=true;later(600,()=>{if(S.conn==="yes")S.recv=true;if(S.want==="record"){S.check=0;S.result=null}})}
+function search(){stopTimers();S.problem=null;S.conn="search";if(S.plan==="off"){S.conn="no";S.problem="off";return}later(1800,()=>{if(S.plan==="ok"){S.conn="found";later(1100,connected)}else{S.conn="no";S.problem=S.plan==="busy"?"busy":"none"}})}
+function start(record){S.want=record?"record":"only";S.check=null;S.result=null;S.worn=false;S.stack=[cur()==="settings"?"settings":"home"];if(record)S.stack=["home"];if(S.conn==="yes"&&record){go("prepare");if(S.recv)S.check=0}else{go("connect");if(S.known&&S.perm==="ok"&&S.conn!=="lost")search()}}
+function finish(){const lost=S.recGaps.reduce((a,z)=>a+(z[1]??S.t)-z[0],0),cap=Math.floor((S.t-lost)/Math.max(1,S.t)*100);const id=Date.now();
+  S.sessions.unshift({id,when:"24 Dec 2026, 4:12 pm",month:"December 2026",dur:Math.max(1,Math.floor(S.t)),q:cap<90?"incomplete":S.q,cap,gaps:S.recGaps.map(z=>[z[0],z[1]??S.t]).slice(0,1),hr:S.q==="poor"?null:78,note:""});
+  S.sid=id;S.rec=false;S.dlg=null;S.stack=["home","complete"];S.vp={s:0,w:6}}
+const A={
+ start(){start(true)},connectOnly(){start(false)},search(){search()},reconnect(){back()},
+ worn(){S.worn=true;if(S.perm==="ok")search()},viewAdv(){S.stack=["home","summary","advanced"];S.vp={s:0,w:6}},
+ disconnect(){stopTimers();S.conn="no";S.recv=false},
+ tab(n){S.stack=[n]},go(n){go(n);if(n==="advanced")S.vp={s:0,w:6}},
+ back(){if(cur()==="connect"){stopTimers();if(S.conn!=="yes"&&S.conn!=="lost")S.conn="no"}if(cur()==="prepare"){S.check=null;S.result=null}S.play=false;S.stack.length>1?S.stack.pop():S.stack=["home"]},
+ perm(){S.dlg="perm"},permYes(){S.dlg=null;S.perm="ok";search()},permSettings(){S.perm="ok";search()},
+ dlgNo(){if(S.dlg==="perm")S.perm="denied";S.dlg=null},dlg(n){if(n==="note")S.noteDraft=ses(S).note;S.dlg=n},
+ len(i){S.len=+i},theme(i){S.theme=["Match phone","Light","Dark"][i];if(+i)theme=i==="1"?"light":"dark";tools()},
+ recheck(){S.result=null;S.check=0},
+ record(){S.stack=["home","record"];S.rec=true;S.t=0;S.recGaps=[];S.check=null;S.result=null;S.details=S.adv},
+ details(){S.details=!S.details},finish(){finish()},
+ view(){S.stack=["home"];A.open(S.sid)},open(id){S.sid=+id;go("summary");S.vp={s:0,w:6};if(S.adv)go("advanced")},
+ share(){Object.assign(S.sh,{from:null,text:false,note:false,noteText:ses(S).note});go("share")},sharePart(){A.share();S.sh.from=S.vp.s},
+ shText(){S.sh.text=!S.sh.text},copy(){navigator.clipboard?.writeText(shareText(S)).catch(()=>{});toast("Copied")},
+ sheet(){S.sheet=true},sheetNo(){S.sheet=false},send(a){S.sheet=false;S.sent=a;go("other")},
+ zoom(f){const v=S.vp,d=ses(S).dur,c=v.s+v.w/2;v.w=Math.min(60,d,Math.max(1,v.w*f));v.s=Math.min(Math.max(0,c-v.w/2),Math.max(0,d-v.w))},play(){S.play=!S.play},
+ save(k){toast(`Saved straptrace-2026-12-24-1546.${k.toLowerCase()} to the folder you chose.`)},
+ saveNote(){ses(S).note=(S.noteDraft||"").trim();S.dlg=null},
+ delOne(){S.sessions=S.sessions.filter(s=>s.id!==S.sid);S.dlg=null;S.stack.pop();toast("Recording deleted.")},
+ delAll(){S.sessions=[];S.dlg=null;toast("All recordings deleted.")}
+};
+function back(){S.conn="yes";S.recv=true;S.problem=null;S.backAt=performance.now()/1000;const z=S.recGaps[S.recGaps.length-1];if(z&&z[1]==null)z[1]=S.t}
+const SC={ // side panel
+ lost(){if(S.conn!=="yes")return;S.conn="lost";S.recv=false;S.lostAt=performance.now()/1000;S.backAt=null;if(S.rec)S.recGaps.push([S.t,null])},
+ back(){if(S.conn==="lost")back()},
+ poor(){S.q=S.q==="poor"?"good":"poor";S.badFrom=performance.now()/1000},
+ skip(){if(S.check!=null)S.check=15;else if(S.rec){const n=LEN[S.len][1];S.t=n?n-.2:S.t+300}},
+ empty(){S.sessions=S.sessions.length?[]:SESSIONS();S.stack=["home"]},
+ reset(){stopTimers();S=fresh()}
+};
+let lastScreen="";
+function paint(){
+  if(view!=="proto")return;const el=document.getElementById("phone");if(!el)return;
+  const n=cur(),old=el.querySelector(".body"),y=old&&n===lastScreen?old.scrollTop:0,f=document.activeElement,fa=f&&el.contains(f)?f.dataset.a||f.dataset.c:null;
+  el.className="phone "+theme+(scale>1.25?" big2":"");el.style.setProperty("--scale",scale);el.innerHTML=html(S);
+  const b=el.querySelector(".body");b.scrollTop=y;if(n!==lastScreen)b.classList.add("in");lastScreen=n;
+  if(fa)[...el.querySelectorAll("[data-a],[data-c]")].find(q=>(q.dataset.a||q.dataset.c)===fa)?.focus({preventScroll:true});
+  side();
+}
+function side(){const p=document.getElementById("side");if(!p)return;const b=(t,a,on)=>`<button data-s="${a}" ${on==null?"":`aria-pressed="${!!on}"`}>${t}</button>`;
+  p.innerHTML=`<h2>When it looks for the strap</h2><div class="ctl">${b("Finds it","plan:ok",S.plan==="ok")}${b("Can't find it","plan:none",S.plan==="none")}${b("Strap is busy","plan:busy",S.plan==="busy")}${b("Bluetooth is off","plan:off",S.plan==="off")}</div>
+  <h2>While connected or recording</h2><div class="ctl">${b("Noisy signal","poor",S.q==="poor")}${b("Lose the strap","lost")}${b("Strap comes back","back")}</div>
+  <h2>Shortcuts</h2><div class="ctl">${b("Skip the wait","skip")}${b(S.sessions.length?"No history yet":"Restore history","empty")}${b("Start over","reset")}</div>
+  <h2>Try this</h2><p>Start recording, Next, Continue, Allow, wait for the check, Start recording, Skip the wait, View summary, Share with AI, Choose an app.</p>
+  <p>For recovery, choose "Can't find it" first, or press "Lose the strap" while recording.</p><p>To see the denied state, answer "Don't allow".</p>
+  <p>The trace is made up for this prototype. The app only ever draws real samples.</p>`}
+
+/* ---------- gallery ---------- */
+const R={conn:"yes",recv:true,perm:"ok",known:true,clock:102.3};
+const GAL=[
+ ["1. Home","The strap, one action, and your last recording.",R],
+ ["1b. Home, not connected","Start still works. The app helps you connect on the way.",{known:true,perm:"ok"}],
+ ["1c. Home, first use","Three steps instead of an empty space.",{sessions:[]}],
+ ["2. Connect: wear it","Shown the first time only. Later it goes straight to searching.",{stack:["home","connect"]}],
+ ["2b. Connect: permission","Asked when needed, with the reason.",{stack:["home","connect"],worn:true}],
+ ["2c. Connect: searching","Rings move while it looks.",{stack:["home","connect"],known:true,perm:"ok",conn:"search"}],
+ ["2d. Connect: ready","Moves on by itself.",{...R,recv:false,stack:["home","connect"]}],
+ ["3. Can't find the strap","What to check, most likely first.",{stack:["home","connect"],known:true,perm:"ok",problem:"none"}],
+ ["3b. Permission refused","The exact way back.",{stack:["home","connect"],known:true,perm:"denied"}],
+ ["4. Signal check","Runs by itself. The safety note is always in view.",{...R,stack:["home","prepare"],check:6}],
+ ["4b. Ready to record","The button unlocks when the signal is usable.",{...R,stack:["home","prepare"],result:"good"}],
+ ["4c. Not quite ready","Check again, or record anyway.",{...R,stack:["home","prepare"],result:"poor",q:"poor",badFrom:0}],
+ ["5. Recording","Time, signal, one button.",{...R,stack:["home","record"],rec:true,t:102}],
+ ["5b. Live details","Technical values, only when asked for.",{...R,stack:["home","record"],rec:true,t:102,details:true}],
+ ["6. Signal warning","Says what to do. Recording carries on.",{...R,stack:["home","record"],rec:true,t:118,q:"poor",badFrom:99.5}],
+ ["6b. Strap disconnected","A different message, because the fix is different.",{...R,stack:["home","record"],rec:true,t:131,conn:"lost",recv:false,lostAt:100.2}],
+ ["6c. Stop, confirmed","An accidental tap can't end a recording.",{...R,stack:["home","record"],rec:true,t:102,dlg:"stop"}],
+ ["7. Recording saved","Whether it worked, and what next.",{stack:["home","complete"]}],
+ ["7b. Saved, weak signal","Honest about quality, with a way to improve it.",{stack:["home","complete"],sid:4}],
+ ["8. Summary, simple view","Quality, a preview and one main action.",{stack:["home","summary"]}],
+ ["9. Summary, advanced view","The full trace, a noise map and technical data.",{stack:["home","summary","advanced"],vp:{s:42,w:6}}],
+ ["10. AI sharing preview","The exact image and text, before anything leaves.",{stack:["home","summary","share"]}],
+ ["11. Android share sheet","Drawn by Android. Any compatible app can appear.",{stack:["home","summary","share"],sheet:true}],
+ ["12. History","Grouped by month, with a thumbnail for each.",{stack:["history"]}],
+ ["13. Older recording","The same summary, with its note and its gap.",{stack:["history","summary"],sid:2}],
+ ["14. Settings and privacy","What is stored, where, and how to delete it.",{...R,stack:["settings"]}],
+ ["15. How to record","Reachable from Home, Connect and Settings.",{stack:["home","guide"]}]];
+let GS=[];
+function gallery(){GS=GAL.map(x=>fresh(JSON.parse(JSON.stringify(x[2]))));
+  return`<div class="grid">${GAL.map((x,i)=>`<section class="shot"><h3>${x[0]}</h3><div class="wrap"><div class="phone ${theme} ${scale>1.25?"big2":""}" data-g="${i}" style="--scale:${scale}" inert>${html(GS[i])}</div></div><p>${x[1]}</p></section>`).join("")}</div>`}
+function system(){
+  const sw=["bg","card","ink","soft","primary","tint","line","outline","trace","good","goodBg","caution","cautionBg","problem","problemBg","stop"];
+  const col=t=>`<div class="panel ${t}" data-g="${t==="light"?0:1}"><b style="text-transform:capitalize">${t} theme</b><div class="sw">${sw.map(n=>`<div><i style="background:var(--${n})"></i>${n}<br><span data-v="${n}"></span></div>`).join("")}</div>
+  <div>${sec("Icons")}<div style="display:flex;flex-wrap:wrap;gap:14px;color:var(--primary)">${LOGO(28)}${Object.keys(ART.icons).filter(n=>!["heart","pulse","phone","theme"].includes(n)).map(I).join("")}</div></div>
+  <div>${sec("Status banners")}<div style="display:grid;gap:8px">${tone("Good signal","good")}${tone("Signal needs attention","caution","Sit still and check the strap is snug.")}${tone("Strap disconnected","problem","Move closer to your phone.")}${ban("lock","Your choice, every time","neutral","Nothing leaves this phone until you pick an app.")}</div></div>
+  <div>${sec("Connection steps and illustrations")}${stepper(2)}<div style="height:12px"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="ill">${TOR}</div>${ring("search")}</div></div>
+  <div>${sec("Signal, in the app")}${live(140)}</div><div>${sec("Signal, on ECG paper (PDF and shared image)")}${card(cv("paper:good:42",200),"paper")}</div>
+  <div>${sec("Rows")}${card(li("layers","Advanced details","Full waveform and technical data","")+li("delete","Delete recording","","","problem"))}</div>
+  <div>${sec("Buttons and choices")}<div style="display:grid;gap:10px">${big("Start recording","",{icon:"play"})}${big("Stop recording","",{danger:1,icon:"stop"})}${big("Not available yet","",{off:1})}${opts(["30 s","5 min","30 min","Until stop"],1,"")}<div>${txt("Text button","")}</div></div></div>
+  <div>${sec("Type (Roboto, follows the phone's text size)")}<div class="timer" style="text-align:left">01:42</div><h1>Headline</h1><h2 class="t">Title</h2>${p("Body. Used for instructions and explanations.")}${hint("Supporting text.")}</div></div>`;
+  GS=[fresh({clock:102.3,recv:true}),fresh({clock:102.3,recv:true})];
+  return`<div class="ds"><div class="pair">${col("light")}${col("dark")}</div><section><h2>Spacing and shape</h2><p>Pages have 20 at the sides and 16 between blocks, and content never grows wider than 600. Cards and banners have 16 corners, main buttons 14. Main buttons are 56 tall and every touch target is at least 48.</p></section></div>`}
+function tools(){
+  const seg=(id,o,v)=>document.getElementById(id).innerHTML=o.map(x=>`<button data-v="${x[0]}" aria-pressed="${String(x[0])===String(v)}">${x[1]}</button>`).join("");
+  seg("view",[["proto","Prototype"],["all","All screens"],["system","Design system"]],view);seg("theme",[["light","Light"],["dark","Dark"]],theme);seg("size",[[1,"Text 100%"],[1.3,"130%"],[2,"200%"]],scale)}
+function mount(){tools();const m=document.getElementById("main");lastScreen="";
+  if(view==="proto"){m.innerHTML='<div class="proto"><div id="phone" class="phone"></div><aside class="side" id="side"></aside></div>';paint()}
+  else{m.innerHTML=view==="all"?gallery():system();document.querySelectorAll("[data-v]").forEach(e=>{if(e.tagName==="SPAN")e.textContent=getComputedStyle(e).getPropertyValue("--"+e.dataset.v)});
+    requestAnimationFrame(()=>document.querySelectorAll("[data-g] canvas").forEach(c=>draw(c,GS[c.closest("[data-g]").dataset.g],700)))}}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-v]"),s=e.target.closest("[data-s]"),a=e.target.closest("#phone [data-a]");
+  if(t&&t.tagName==="BUTTON"){const id=t.parentElement.id,v=t.dataset.v;if(id==="view")view=v;if(id==="theme")theme=v;if(id==="size")scale=+v;id==="view"||view!=="proto"?mount():(tools(),paint())}
+  else if(s){const[n,v]=s.dataset.s.split(":");n==="plan"?S.plan=v:SC[n]();paint()}
+  else if(a&&a.dataset.a){const i=a.dataset.a.indexOf(":"),n=i<0?a.dataset.a:a.dataset.a.slice(0,i);A[n](i<0?undefined:a.dataset.a.slice(i+1));paint()}
+});
+document.addEventListener("change",e=>{const k=e.target.dataset?.c;if(!k)return;k==="adv"?S.adv=e.target.checked:S.sh[k]=e.target.checked;paint()});
+document.addEventListener("input",e=>{const k=e.target.dataset?.t;if(k==="ask"||k==="noteText")S.sh[k]=e.target.value;if(k==="noteDraft")S.noteDraft=e.target.value});
+let drag=null;
+const move=e=>{const s=ses(S),v=S.vp,r=drag.c.getBoundingClientRect(),max=Math.max(0,s.dur-v.w);S.play=false;
+  v.s=drag.k==="over"?(e.clientX-r.left)/r.width*s.dur-v.w/2:drag.s-(e.clientX-drag.x)/r.width*v.w;v.s=Math.min(max,Math.max(0,v.s))};
+document.addEventListener("pointerdown",e=>{const c=e.target.closest?.('#phone canvas[data-k="explore"],#phone canvas[data-k="over"]');if(c){drag={c,k:c.dataset.k,x:e.clientX,s:S.vp.s};move(e)}});
+document.addEventListener("pointermove",e=>{if(drag)move(e)});document.addEventListener("pointerup",()=>{drag=null});
+document.addEventListener("keydown",e=>{if(e.target.dataset?.k==="over"&&/^Arrow(Left|Right)$/.test(e.key)){const d=ses(S).dur;S.vp.s=Math.min(Math.max(0,d-S.vp.w),Math.max(0,S.vp.s+(e.key==="ArrowRight"?1:-1)*S.vp.w/2));e.preventDefault()}});
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.25,(now-last)/1000);last=now;
+  if(view==="proto"){
+    if(S.check!=null&&cur()==="prepare"&&S.recv){S.check+=dt;if(S.check>=15){S.check=null;S.result=S.q;paint()}}
+    if(S.rec){S.t+=dt;const n=LEN[S.len][1];if(n&&S.t>=n){S.t=n;finish();paint()}}
+    if(S.play&&cur()==="advanced"){const m=Math.max(0,ses(S).dur-S.vp.w);S.vp.s=Math.min(m,S.vp.s+dt);if(S.vp.s>=m){S.play=false;paint()}}
+    const L=(k,f)=>{const e=document.querySelector(`#phone [data-l="${k}"]`);if(e)f(e)};
+    L("timer",e=>e.textContent=mmss(S.t));L("prog",e=>e.style.width=S.t/LEN[S.len][1]*100+"%");
+    L("check",e=>e.style.width=(S.check||0)/.15+"%");L("left",e=>e.textContent=Math.ceil(15-(S.check||0)));L("win",e=>e.textContent=`${S.vp.w.toFixed(1)} seconds from ${mmss(S.vp.s)}`);
+    document.querySelectorAll("#phone canvas").forEach(c=>draw(c,S,now));
+  }
+  requestAnimationFrame(frame);
+}
+mount();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

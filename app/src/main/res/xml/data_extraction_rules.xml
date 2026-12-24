@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Recordings are never copied to cloud backup. -->
+    <cloud-backup>
+        <exclude domain="file" path="sessions/" />
+    </cloud-backup>
+</data-extraction-rules>
