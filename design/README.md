@@ -1,4 +1,4 @@
-# StrapTrace redesign
+# StrapTrace Design
 
 This is the design behind version 0.4.0. Open [prototype.html](./prototype.html) in a browser for the clickable flow, all screens with their variants, and the design system. It works offline and has light, dark and large-text switches.
 
