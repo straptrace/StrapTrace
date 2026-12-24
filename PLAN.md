@@ -28,20 +28,66 @@ Toolchain: JDK 17, Gradle 8.14.4, Android Gradle Plugin 8.13.2, Kotlin 2.2.21.
 
 ## 3. Design
 
-```text
-Polar H10 -> EcgSource -> RecordingService -> raw session file
-                               |                    |
-                               v                    v
-                      live waveform, status   summary, history, export
+### Overview
+
+```mermaid
+flowchart LR
+    H10[Polar H10] --> Polar[PolarEcgSource]
+    Polar -->|EcgBatch, SensorStatus| Src[EcgSource]
+    Src --> Svc[RecordingService]
+    Svc --> Rec[Recorder]
+    Rec --> Raw[(ecg.bin)]
+    Rec --> Meta[(meta.properties)]
+    Svc --> Live[LiveTrace and status]
+    Raw --> Store[SessionStore]
+    Meta --> Store
+    Store --> Out[Summary, history, CSV, PDF, share]
+    Live --> UI[ui]
+    Out --> UI
 ```
 
-| Package | Responsibility |
+`EcgSource` is the only boundary to the sensor: the rest of the app sees `EcgBatch` (sensor timestamps, µV samples, phone arrival time, stream-start flag) and `SensorStatus` (connection state, battery, heart rate, skin contact, problem). Nothing outside `sensor` imports the Polar SDK.
+
+| Package | Responsibility | Depends on |
+|---|---|---|
+| `core` | `EcgSource` interface, `Timeline` and gaps, `Quality`, `SessionFile`, `SessionStore`, `Recorder`, CSV; plain Kotlin, no Android code | nothing |
+| `sensor` | `PolarEcgSource`: Polar SDK wrapper, connection states, problem diagnosis | `core` |
+| `recording` | `RecordingService`: foreground service that keeps recording with the screen locked | `core`, `sensor` |
+| `export` | PDF, shared image and share sheet | `core` |
+| `ui` | Screens, theme and waveform | `core` |
+
+Dependencies point inward to `core`, so everything that decides what the data means can be unit tested on the JVM.
+
+### Data flow
+
+1. `PolarEcgSource` turns SDK callbacks into `EcgBatch` and `SensorStatus` flows.
+2. `RecordingService` runs as a foreground service and passes batches to `Recorder`.
+3. `Recorder` places samples on the `Timeline`, appends a block to `ecg.bin`, and updates `meta.properties`.
+4. The UI reads the same batches through `LiveTrace` for the live waveform; it never reads files while recording.
+5. After stopping, `SessionStore` loads the file into segments and gaps, which feed the summary, history and exports.
+
+### Session lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> RECORDING: Start
+    RECORDING --> COMPLETE: Stop or chosen length reached
+    RECORDING --> PARTIAL: App or phone killed, recovered on next launch
+    COMPLETE --> [*]: Delete
+    PARTIAL --> [*]: Delete
+```
+
+Connection states, shown separately from the session: Not connected, Connecting, Connected, Connection lost. A lost connection does not end a session; the gap is recorded and the service reconnects.
+
+### Failure handling
+
+| Failure | Behaviour |
 |---|---|
-| `core` | Timeline and gaps, signal quality, file format, storage, CSV; plain Kotlin, no Android code |
-| `sensor` | Polar SDK wrapper and connection states |
-| `recording` | Foreground service |
-| `export` | PDF, shared image and share sheet |
-| `ui` | Screens, theme and waveform |
+| Bluetooth off or strap not found | `SensorProblem` with plain steps to try; no recording starts |
+| Connection lost mid-recording | Session continues; the missing time becomes a gap |
+| Process killed | Valid blocks are kept; session marked `PARTIAL`; continuity shown as "Not available" |
+| Corrupt final block | Dropped by checksum; earlier blocks kept |
+| Storage write fails | Recording stops with a visible error; saved data stays readable |
 
 ### Rules that protect accuracy
 
@@ -53,9 +99,16 @@ Polar H10 -> EcgSource -> RecordingService -> raw session file
 6. **Don't judge heart rhythm.** Signal quality must not be marked down because beats are irregular.
 7. **Show "Not available"** when a value can't be calculated reliably.
 
-### Raw session file
+### Session storage
 
-Each batch is written as a block: stream-restart flag, phone time, sensor timestamps, samples in µV, and a checksum. On restart, the app keeps every valid block and marks the session as partial. Expected size is roughly 6 MB per hour.
+One directory per session, containing:
+
+| File | Contents |
+|---|---|
+| `ecg.bin` | Append-only raw blocks. Each batch is one block: stream-restart flag, phone time, sensor timestamps, samples in µV, and a checksum |
+| `meta.properties` | Start time, device, status, quality, duration, gaps, average heart rate, note. Rewritten atomically |
+
+On restart, the app keeps every valid block and marks the session as partial. Expected size is roughly 6 MB per hour. Summary values in `meta.properties` can always be rebuilt from `ecg.bin`.
 
 ### Signal check
 
