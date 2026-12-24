@@ -1,5 +1,9 @@
 # StrapTrace Design
 
+| Logo | Icon |
+|---|---|
+| <img src="brand/logo.png" alt="StrapTrace logo" width="280"> | <img src="brand/icon.png" alt="StrapTrace icon" width="120"> |
+
 This is the design behind version 0.4.0. Open [prototype.html](./prototype.html) in a browser for the clickable flow, all screens with their variants, and the design system. It works offline and has light, dark and large-text switches.
 
 ## The idea: always show where you stand

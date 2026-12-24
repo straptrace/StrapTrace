@@ -1,4 +1,6 @@
-# StrapTrace
+<p align="center">
+  <img src="design/brand/logo.png" alt="StrapTrace" width="360">
+</p>
 
 An open-source Android app that records ECG from a Polar H10 chest strap and keeps the history on your phone.
 

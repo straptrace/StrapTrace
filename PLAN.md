@@ -1,3 +1,5 @@
+<img src="design/brand/icon.png" alt="StrapTrace icon" width="96" align="right">
+
 # StrapTrace: version 1 plan
 
 An open-source Android app that connects to a Polar H10, checks the signal, records ECG, and keeps an honest local history.
